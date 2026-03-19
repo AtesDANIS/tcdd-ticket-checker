@@ -1,2 +1,2 @@
-requests>=2.31.0
+curl_cffi>=0.14.0
 python-dotenv>=1.0.0

@@ -25,7 +25,7 @@ import sys
 import time
 from datetime import datetime, timezone
 
-import requests
+from curl_cffi import requests
 from dotenv import load_dotenv
 
 load_dotenv()
@@ -51,18 +51,27 @@ def load_stations() -> dict[str, int]:
 
 # ── API ──────────────────────────────────────────────────────────────────────
 
+WEBSITE_URL = "https://ebilet.tcddtasimacilik.gov.tr"
+
+_session: requests.Session | None = None
+
+
+def get_session() -> requests.Session:
+    """Return a shared session with Chrome TLS fingerprint and warm cookies."""
+    global _session
+    if _session is None:
+        _session = requests.Session(impersonate="chrome")
+        _session.get(WEBSITE_URL, timeout=15)
+    return _session
+
+
 def build_headers(token: str) -> dict:
     return {
         "Accept": "application/json, text/plain, */*",
         "Content-Type": "application/json",
         "Authorization": f"Bearer {token}",
-        "User-Agent": (
-            "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) "
-            "AppleWebKit/537.36 (KHTML, like Gecko) "
-            "Chrome/134.0.0.0 Safari/537.36"
-        ),
-        "Origin": "https://ebilet.tcddtasimacilik.gov.tr",
-        "Connection": "keep-alive",
+        "Origin": WEBSITE_URL,
+        "Referer": f"{WEBSITE_URL}/",
         "unit-id": "3895",
     }
 
@@ -85,9 +94,9 @@ def fetch_availability(
         dt_local.year, dt_local.month, dt_local.day,
         tzinfo=timezone.utc,
     )
-    # Convert midnight Turkey time → UTC (subtract 3 h, but keep same calendar day for the API)
     formatted = dt_utc.strftime("%d-%m-%Y %H:%M:%S")
 
+    session = get_session()
     headers = build_headers(token)
     params = {"environment": "dev", "userId": "1"}
     body = {
@@ -104,7 +113,7 @@ def fetch_availability(
         "searchReservation": False,
     }
 
-    resp = requests.post(
+    resp = session.post(
         f"{BASE_URL}{AVAILABILITY_ENDPOINT}",
         headers=headers,
         params=params,
@@ -329,7 +338,7 @@ def main():
         print(f"\n  Searching trips for {date_str} …")
         try:
             data = fetch_availability(token, dep_name, dep_id, arr_name, arr_id, date_str)
-        except requests.RequestException as exc:
+        except Exception as exc:
             print(f"  API error for {date_str}: {exc}")
             continue
 
@@ -367,7 +376,7 @@ def main():
         for date_str in watch:
             try:
                 data = fetch_availability(token, dep_name, dep_id, arr_name, arr_id, date_str)
-            except requests.RequestException as exc:
+            except Exception as exc:
                 print(f"  [{now}] ⚠  Request error ({date_str}): {exc}")
                 continue
 
