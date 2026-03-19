@@ -30,7 +30,7 @@ python tcdd_tracker.py
 The app will:
 
 1. Load your **Bearer token** from `.env`
-2. Let you **search** stations by keyword (e.g. "ankara", "istanbul")
+2. Let you **search** stations by keyword in stations.json (e.g. "ankara", "istanbul") and use their ids for departure and arrival station
 3. Ask for one or more **travel dates** (comma-separated, e.g. `2026-04-15, 2026-04-16`)
 4. For each date, show all trips and let you **select multiple trips** (comma-separated or `all`)
 5. **Poll the API every 20–50 seconds** for all selected date/trip combinations
